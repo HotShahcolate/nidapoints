@@ -216,7 +216,9 @@
     .empty { text-align: center; color: var(--muted); padding: 40px 0; font-family: "DM Mono", monospace; font-size: 13px; }
 
     /* Footer + login */
-    footer { text-align: center; margin-top: 34px; }
+    footer { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 34px; }
+    a.link { display: inline-block; text-decoration: none; opacity: .7; }
+    a.link:hover, a.link:focus-visible { color: var(--glow); opacity: 1; }
     .link {
       background: none; color: var(--muted); min-height: auto; padding: 6px 10px;
       font-family: "DM Mono", monospace; font-weight: 400; font-size: 12px; letter-spacing: .1em;
@@ -301,6 +303,7 @@
 
     <footer>
       <button class="link" id="authBtn">nida?</button>
+      <a class="link gh" href="https://github.com/HotShahcolate/nidapoints" target="_blank" rel="noopener">github ↗</a>
     </footer>
   </main>
 
