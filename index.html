@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a14" />
+  <title>nida points</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --abyss: #050a14;
+      --deep: #0a1830;
+      --shallow: #10345a;
+      --glow: #5ef2ff;
+      --glow-2: #8f7dff;
+      --coral: #ff7a90;
+      --gold: #ffd36e;
+      --text: #e6f4ff;
+      --muted: #7f97b2;
+      --card: rgba(120, 200, 255, 0.05);
+      --line: rgba(94, 242, 255, 0.14);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { background: var(--abyss); }
+
+    body {
+      min-height: 100dvh;
+      color: var(--text);
+      font-family: "Bricolage Grotesque", system-ui, sans-serif;
+      background:
+        radial-gradient(120% 60% at 50% -10%, var(--shallow) 0%, transparent 60%),
+        linear-gradient(180deg, var(--deep) 0%, var(--abyss) 55%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Light rays from the surface */
+    body::before {
+      content: "";
+      position: fixed; inset: 0 0 auto 0; height: 70vh;
+      pointer-events: none;
+      background:
+        linear-gradient(100deg, transparent 30%, rgba(94,242,255,.05) 38%, transparent 46%),
+        linear-gradient(80deg,  transparent 50%, rgba(143,125,255,.05) 57%, transparent 64%),
+        linear-gradient(95deg,  transparent 62%, rgba(94,242,255,.04) 68%, transparent 74%);
+      mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+      animation: sway 12s ease-in-out infinite alternate;
+    }
+    @keyframes sway { to { transform: translateX(4%) skewX(-3deg); } }
+
+    /* Bubbles */
+    #bubbles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .bubble {
+      position: absolute; bottom: -40px;
+      border-radius: 50%;
+      border: 1px solid rgba(160, 240, 255, .35);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), rgba(94,242,255,.05) 60%);
+      animation: rise linear infinite;
+    }
+    @keyframes rise {
+      0%   { transform: translate(0, 0); opacity: 0; }
+      10%  { opacity: .8; }
+      50%  { transform: translate(14px, -55vh); }
+      100% { transform: translate(-10px, -115vh); opacity: 0; }
+    }
+
+    main {
+      position: relative; z-index: 1;
+      max-width: 560px; margin: 0 auto;
+      padding: calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    header { text-align: center; margin-bottom: 28px; }
+    h1 {
+      font-size: clamp(48px, 15vw, 76px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: .9;
+    }
+    h1 .accent {
+      background: linear-gradient(90deg, var(--glow), var(--glow-2));
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(94,242,255,.35));
+    }
+    .tagline {
+      margin-top: 10px;
+      font-family: "DM Mono", monospace;
+      font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Cards */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Editor */
+    #editor { padding: 16px; margin-bottom: 22px; display: none; }
+    #editor.show { display: block; }
+    #editor h2 {
+      font-family: "DM Mono", monospace; font-weight: 500;
+      font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--glow); margin-bottom: 12px;
+    }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, textarea {
+      width: 100%;
+      font: inherit; font-size: 16px; /* 16px prevents iOS zoom */
+      color: var(--text);
+      background: rgba(5, 10, 20, .6);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    textarea { resize: vertical; min-height: 44px; }
+    input:focus, textarea:focus { border-color: var(--glow); box-shadow: 0 0 0 3px rgba(94,242,255,.15); }
+    .name-wrap { position: relative; }
+    .suggest {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5;
+      list-style: none; overflow: hidden;
+      background: #0b1629; border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.45);
+    }
+    .suggest li {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; cursor: pointer; font-size: 16px;
+    }
+    .suggest li + li { border-top: 1px solid var(--line); }
+    .suggest li.active, .suggest li:hover { background: rgba(94,242,255,.08); }
+    .suggest mark { background: none; color: var(--glow); font-weight: 600; }
+    .suggest .s-pts { font-family: "DM Mono", monospace; font-size: 13px; color: var(--muted); }
+    .hint { font-family: "DM Mono", monospace; font-size: 12px; color: var(--glow); min-height: 16px; margin-top: 4px; }
+
+    #amount { font-family: "DM Mono", monospace; font-size: 18px; }
+    #amountHint.err { color: var(--coral); }
+    .btn-done { flex: 1; }
+    .open-editor { width: 100%; margin-bottom: 18px; justify-content: center; }
+    body.admin.editing .open-editor { display: none !important; }
+    #editor.show { animation: surface .25s ease both; }
+    .entry.flash { animation: flash 1.4s ease; }
+    @keyframes flash {
+      0%, 40% { border-color: var(--glow); box-shadow: 0 0 28px rgba(94,242,255,.35); }
+    }
+
+    button {
+      font: inherit; font-weight: 600;
+      border: 0; border-radius: 12px; cursor: pointer;
+      padding: 12px 16px; min-height: 46px;
+      color: var(--abyss);
+      transition: transform .1s, filter .2s, opacity .2s;
+    }
+    button:active { transform: scale(.96); }
+    button:disabled { opacity: .5; }
+    .btn-plus  { background: var(--glow); box-shadow: 0 0 20px rgba(94,242,255,.3); }
+    .btn-minus { background: var(--coral); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .editor-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+
+    /* Leaderboard */
+    #board { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .entry {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center; gap: 12px;
+      padding: 14px 14px 14px 12px;
+      animation: surface .5s ease both;
+    }
+    @keyframes surface { from { opacity: 0; transform: translateY(14px); } }
+    .rank {
+      font-family: "DM Mono", monospace; font-size: 15px;
+      width: 40px; height: 40px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: var(--muted); border: 1px solid var(--line);
+    }
+    .entry.r1 { border-color: rgba(255,211,110,.45); box-shadow: 0 0 28px rgba(255,211,110,.12), inset 0 0 24px rgba(255,211,110,.05); }
+    .entry.r1 .rank { color: var(--abyss); background: var(--gold); border: 0; box-shadow: 0 0 16px rgba(255,211,110,.6); }
+    .entry.r2 .rank { color: var(--abyss); background: var(--glow); border: 0; }
+    .entry.r3 .rank { color: var(--abyss); background: var(--glow-2); border: 0; }
+    .who { min-width: 0; }
+    .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+    .desc { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .score { text-align: right; }
+    .pts { font-family: "DM Mono", monospace; font-size: 22px; font-weight: 500; }
+    .entry.r1 .pts { color: var(--gold); text-shadow: 0 0 14px rgba(255,211,110,.5); }
+    .pts.neg { color: var(--coral); }
+    .pts-label { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: .15em; color: var(--muted); text-transform: uppercase; }
+    .quick { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end; }
+    .quick button { min-height: 34px; width: 38px; padding: 0; font-size: 18px; border-radius: 10px; }
+    .admin-only { display: none !important; }
+    body.admin .admin-only { display: flex !important; }
+    body.admin .entry { cursor: pointer; }
+
+    .empty { text-align: center; color: var(--muted); padding: 40px 0; font-family: "DM Mono", monospace; font-size: 13px; }
+
+    /* Footer + login */
+    footer { text-align: center; margin-top: 34px; }
+    .link {
+      background: none; color: var(--muted); min-height: auto; padding: 6px 10px;
+      font-family: "DM Mono", monospace; font-weight: 400; font-size: 12px; letter-spacing: .1em;
+    }
+    dialog {
+      margin: auto; width: min(92vw, 380px);
+      color: var(--text); background: #0b1629;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px;
+    }
+    dialog::backdrop { background: rgba(2, 5, 12, .7); backdrop-filter: blur(4px); }
+    dialog h2 { font-size: 22px; margin-bottom: 14px; }
+    .login-error { color: var(--coral); font-size: 14px; min-height: 20px; }
+    dialog .actions { display: flex; gap: 8px; margin-top: 14px; }
+    dialog .actions button { flex: 1; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 30px); opacity: 0;
+      background: #0b1629; border: 1px solid var(--line); color: var(--text);
+      padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 10;
+      transition: transform .25s, opacity .25s; pointer-events: none;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+    #toast.err { border-color: rgba(255,122,144,.5); color: var(--coral); }
+
+    .demo-banner {
+      font-family: "DM Mono", monospace; font-size: 11px; color: var(--gold);
+      text-align: center; margin-bottom: 14px; opacity: .8;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+      #bubbles { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bubbles" aria-hidden="true"></div>
+
+  <main>
+    <header>
+      <h1>nida<br /><span class="accent">points</span></h1>
+      <p class="tagline">the official standings</p>
+    </header>
+
+    <p class="demo-banner" id="demoBanner" hidden>demo mode · add your Supabase keys to go live</p>
+
+    <section id="editor" class="panel" aria-label="Edit points">
+      <h2>adjust points</h2>
+      <form id="form" autocomplete="off">
+        <div class="field">
+          <label for="name">Name</label>
+          <div class="name-wrap">
+            <input id="name" required maxlength="60" placeholder="Who?" autocomplete="off"
+                   autocapitalize="words" autocorrect="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false" />
+            <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+          </div>
+          <div class="hint" id="hint"></div>
+        </div>
+        <div class="field">
+          <label for="desc">Description</label>
+          <textarea id="desc" rows="1" maxlength="200" placeholder="Optional"></textarea>
+        </div>
+        <div class="field">
+          <label for="amount">Points</label>
+          <input id="amount" type="text" inputmode="text" autocapitalize="off" autocorrect="off"
+                 spellcheck="false" maxlength="8" placeholder="+5 or -3" />
+          <div class="hint" id="amountHint"></div>
+        </div>
+        <div class="editor-foot">
+          <button type="button" class="btn-ghost" id="cancelEdit">Cancel</button>
+          <button type="submit" class="btn-plus btn-done">Done</button>
+        </div>
+      </form>
+    </section>
+
+    <button class="btn-plus open-editor admin-only" id="openEditor">+ Adjust points</button>
+
+    <ol id="board" aria-label="Leaderboard"></ol>
+
+    <footer>
+      <button class="link" id="authBtn">nida login</button>
+    </footer>
+  </main>
+
+  <dialog id="loginDialog">
+    <form id="loginForm" method="dialog">
+      <h2>Welcome back, Nida</h2>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+      </div>
+      <p class="login-error" id="loginError" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="cancelLogin">Cancel</button>
+        <button type="submit" class="btn-plus">Dive in</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+
+  <script type="module">
+    // ---- Config: paste from Supabase → Project Settings → API ----
+    const SUPABASE_URL = "https://nuuxrhtfdkasofttezdt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_15r72JZ2yzJdJEtjugHXsw_uOPmgGQ7";
+    const DEMO = SUPABASE_URL.startsWith("YOUR");
+
+    // ---- Data layer (Supabase, or in-memory demo) ----
+    let api;
+    if (!DEMO) {
+      const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+      const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const check = ({ data, error }) => { if (error) throw error; return data; };
+      api = {
+        list: async () => check(await sb.from("people").select("*")
+          .order("points", { ascending: false }).order("name")),
+        adjust: async (name, description, delta) => check(await sb.rpc("adjust_points",
+          { p_name: name, p_description: description, p_delta: delta })),
+        signIn: async (email, password) => check(await sb.auth.signInWithPassword({ email, password })),
+        signOut: async () => { await sb.auth.signOut(); },
+        session: async () => (await sb.auth.getSession()).data.session,
+        onAuth: (cb) => sb.auth.onAuthStateChange((_e, s) => cb(s)),
+      };
+    } else {
+      let rows = [
+        { id: "1", name: "Ali", description: "Brought chai unprompted", points: 42 },
+        { id: "2", name: "Sara", description: "Remembered the birthday", points: 31 },
+        { id: "3", name: "Omar", description: "Fixed the wifi", points: 18 },
+        { id: "4", name: "Hina", description: "", points: 7 },
+        { id: "5", name: "Bilal", description: "Ate the last samosa", points: -5 },
+      ];
+      let authed = false, listeners = [];
+      const sorted = () => [...rows].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+      api = {
+        list: async () => sorted(),
+        adjust: async (name, description, delta) => {
+          const hit = rows.find(r => r.name.toLowerCase() === name.trim().toLowerCase());
+          if (hit) { hit.points += delta; if (description.trim()) hit.description = description.trim(); return hit; }
+          const r = { id: crypto.randomUUID(), name: name.trim(), description: description.trim(), points: delta };
+          rows.push(r); return r;
+        },
+        signIn: async () => { authed = true; listeners.forEach(f => f({})); },
+        signOut: async () => { authed = false; listeners.forEach(f => f(null)); },
+        session: async () => (authed ? {} : null),
+        onAuth: (cb) => listeners.push(cb),
+      };
+      document.getElementById("demoBanner").hidden = false;
+    }
+
+    // ---- Elements ----
+    const $ = (id) => document.getElementById(id);
+    const board = $("board"), form = $("form");
+    const nameIn = $("name"), descIn = $("desc"), amountIn = $("amount"), hint = $("hint");
+    const authBtn = $("authBtn"), dialog = $("loginDialog");
+
+    let people = [];
+    let isAdmin = false;
+
+    // ---- Helpers ----
+    let toastTimer;
+    function toast(msg, isErr = false) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.className = "show" + (isErr ? " err" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => (t.className = ""), 2200);
+    }
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text; // textContent: no XSS from names
+      return n;
+    };
+    const findPerson = (name) => people.find(p => p.name.toLowerCase() === name.trim().toLowerCase());
+
+    // ---- Render ----
+    function render() {
+      board.replaceChildren();
+      if (!people.length) {
+        board.append(el("li", "empty", "no one has surfaced yet"));
+      }
+      people.forEach((p, i) => {
+        const li = el("li", `entry panel${i < 3 ? " r" + (i + 1) : ""}`);
+        li.style.animationDelay = `${Math.min(i, 12) * 40}ms`;
+
+        const who = el("div", "who");
+        who.append(el("div", "name", p.name));
+        if (p.description) who.append(el("div", "desc", p.description));
+
+        const score = el("div", "score");
+        score.append(el("div", "pts" + (p.points < 0 ? " neg" : ""), p.points.toLocaleString()));
+        score.append(el("div", "pts-label", Math.abs(p.points) === 1 ? "pt" : "pts"));
+
+        const quick = el("div", "quick admin-only");
+        const minus = el("button", "btn-minus", "−");
+        const plus = el("button", "btn-plus", "+");
+        minus.setAttribute("aria-label", `Subtract a point from ${p.name}`);
+        plus.setAttribute("aria-label", `Add a point to ${p.name}`);
+        minus.onclick = (e) => { e.stopPropagation(); change(p.name, "", -1); };
+        plus.onclick = (e) => { e.stopPropagation(); change(p.name, "", 1); };
+        quick.append(minus, plus);
+        score.append(quick);
+
+        li.append(el("div", "rank", i + 1), who, score);
+        li.dataset.name = p.name.toLowerCase();
+        li.onclick = () => { if (isAdmin) openEditor(p.name); };
+        board.append(li);
+      });
+    }
+
+    async function refresh() {
+      try { people = await api.list(); render(); }
+      catch (e) { toast("Couldn't load the board", true); console.error(e); }
+    }
+
+    // ---- Autofill on name ----
+    function onNameInput() {
+      const match = findPerson(nameIn.value);
+      hint.textContent = match
+        ? `currently ${match.points} pts · rank #${people.indexOf(match) + 1}`
+        : nameIn.value.trim() ? "new person" : "";
+    }
+    // Capitalize the first letter of each word as she types ("sara khan" → "Sara Khan").
+    // Only touches first letters, so names like "McKenzie" keep their other capitals.
+    const capWords = (s) => s.replace(/(^|[\s\-'])(\p{Ll})/gu, (_, pre, ch) => pre + ch.toUpperCase());
+    nameIn.addEventListener("input", () => {
+      const fixed = capWords(nameIn.value);
+      if (fixed !== nameIn.value) {
+        const { selectionStart: a, selectionEnd: b } = nameIn;
+        nameIn.value = fixed;
+        nameIn.setSelectionRange(a, b); // keep the cursor where it was
+      }
+    });
+    nameIn.addEventListener("input", onNameInput);
+
+    // ---- Name autocomplete dropdown ----
+    const suggest = $("suggest");
+    let matches = [], active = -1;
+
+    function hideSuggest() {
+      suggest.hidden = true; matches = []; active = -1;
+      nameIn.setAttribute("aria-expanded", "false");
+    }
+    function pick(p) {
+      nameIn.value = p.name;
+      hideSuggest();
+      onNameInput();
+      descIn.focus();
+    }
+    function showSuggest() {
+      const q = nameIn.value.trim().toLowerCase();
+      if (!q) return hideSuggest();
+      const starts = [], contains = [];
+      for (const p of people) {
+        const n = p.name.toLowerCase();
+        if (n === q) continue;                 // already an exact match
+        if (n.startsWith(q)) starts.push(p);
+        else if (n.includes(q)) contains.push(p);
+      }
+      matches = [...starts, ...contains].slice(0, 5);
+      if (!matches.length) return hideSuggest();
+      active = -1;
+      suggest.replaceChildren(...matches.map((p, i) => {
+        const li = el("li"); li.setAttribute("role", "option");
+        const label = el("span");
+        const at = p.name.toLowerCase().indexOf(q);
+        label.append(p.name.slice(0, at), el("mark", null, p.name.slice(at, at + q.length)), p.name.slice(at + q.length));
+        li.append(label, el("span", "s-pts", `${p.points} pts`));
+        // pointerdown fires before the input loses focus, so the tap always registers
+        li.addEventListener("pointerdown", (e) => { e.preventDefault(); pick(p); });
+        return li;
+      }));
+      suggest.hidden = false;
+      nameIn.setAttribute("aria-expanded", "true");
+    }
+    function setActive(i) {
+      active = (i + matches.length) % matches.length;
+      [...suggest.children].forEach((li, j) => li.classList.toggle("active", j === active));
+    }
+
+    nameIn.addEventListener("input", showSuggest);
+    nameIn.addEventListener("focus", showSuggest);
+    nameIn.addEventListener("blur", () => setTimeout(hideSuggest, 100));
+    nameIn.addEventListener("keydown", (e) => {
+      if (suggest.hidden) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive(active + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(active - 1); }
+      else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) { e.preventDefault(); pick(matches[active]); }
+      else if (e.key === "Escape") hideSuggest();
+    });
+
+    // ---- Editor open/close ----
+    const editor = $("editor");
+    function openEditor(name = "") {
+      nameIn.value = name; descIn.value = ""; amountIn.value = "";
+      amountHint.textContent = "";
+      onNameInput();
+      editor.classList.add("show");
+      document.body.classList.add("editing");
+      editor.scrollIntoView({ behavior: "smooth", block: "start" });
+      (name ? descIn : nameIn).focus({ preventScroll: true });
+    }
+    function closeEditor() {
+      editor.classList.remove("show");
+      document.body.classList.remove("editing");
+      document.activeElement?.blur(); // dismisses the phone keyboard
+    }
+    function flashRow(name) {
+      const row = board.querySelector(`[data-name="${CSS.escape(name.trim().toLowerCase())}"]`);
+      if (!row) return;
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    }
+    $("openEditor").onclick = () => openEditor();
+    $("cancelEdit").onclick = closeEditor;
+
+    // ---- Mutations ----
+    async function change(name, description, delta) {
+      try {
+        await api.adjust(name, description, delta);
+        await refresh();
+        if (delta) toast(`${delta > 0 ? "+" : ""}${delta} for ${name.trim()}`);
+        else toast("Saved");
+        return true;
+      } catch (e) { toast(e.message || "Something went wrong", true); console.error(e); return false; }
+    }
+
+    // "+5", "-3", "5" (= +5), "−3" (unicode minus), or blank (= description only)
+    function parseAmount(raw) {
+      const s = raw.replace(/[−–—]/g, "-").replace(/\s+/g, "");
+      if (s === "") return 0;
+      const m = s.match(/^([+-]?)(\d{1,6})$/);
+      if (!m) return null;
+      return (m[1] === "-" ? -1 : 1) * Number(m[2]);
+    }
+
+    const amountHint = $("amountHint");
+    amountIn.addEventListener("input", () => {
+      const d = parseAmount(amountIn.value);
+      amountHint.className = "hint" + (d === null ? " err" : "");
+      amountHint.textContent =
+        d === null ? "use a number like +5 or -3"
+        : d > 0 ? `adds ${d}` : d < 0 ? `removes ${-d}` : "";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!nameIn.value.trim()) return;
+      const delta = parseAmount(amountIn.value);
+      if (delta === null) { amountIn.focus(); return; }
+      const name = nameIn.value;
+      if (await change(name, descIn.value, delta)) {
+        closeEditor();
+        flashRow(name);
+      }
+    });
+
+    // ---- Auth ----
+    function setAdmin(session) {
+      isAdmin = !!session;
+      document.body.classList.toggle("admin", isAdmin);
+      if (!isAdmin) closeEditor();
+      authBtn.textContent = isAdmin ? "log out" : "nida login";
+    }
+
+    authBtn.onclick = async () => {
+      if (isAdmin) { await api.signOut(); toast("Logged out"); }
+      else { $("loginError").textContent = ""; dialog.showModal(); }
+    };
+    $("cancelLogin").onclick = () => dialog.close();
+    $("password").addEventListener("input", () => ($("loginError").textContent = ""));
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginError").textContent = "";
+      try {
+        await api.signIn($("email").value, $("password").value);
+        dialog.close();
+        $("password").value = "";
+        toast("Hi Nida");
+      } catch (err) {
+        $("loginError").textContent =
+          /invalid login credentials/i.test(err.message || "") ? "Wrong email or password." : (err.message || "Login failed.");
+        $("password").select();
+      }
+    });
+
+    api.onAuth(setAdmin);
+    setAdmin(await api.session());
+
+    // ---- Bubbles ----
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const box = $("bubbles");
+      for (let i = 0; i < 18; i++) {
+        const b = el("span", "bubble");
+        const size = 4 + Math.random() * 14;
+        b.style.width = b.style.height = `${size}px`;
+        b.style.left = `${Math.random() * 100}%`;
+        b.style.animationDuration = `${10 + Math.random() * 14}s`;
+        b.style.animationDelay = `${-Math.random() * 20}s`;
+        box.append(b);
+      }
+    }
+
+    refresh();
+  </script>
+</body>
+</html>
