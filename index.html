@@ -237,7 +237,6 @@
       transform: translate(-50%, 30px); opacity: 0;
       background: #0b1629; border: 1px solid var(--line); color: var(--text);
       padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 10;
-      white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
       transition: transform .25s, opacity .25s; pointer-events: none;
     }
     #toast.show { transform: translate(-50%, 0); opacity: 1; }
@@ -385,9 +384,6 @@
     let toastTimer;
     function toast(msg, isErr = false) {
       const t = $("toast");
-      // An open popup sits in the browser's top layer, above everything on the page.
-      // Moving the toast inside the popup puts it in that layer too, so it shows in front.
-      (dialog.open ? dialog : document.body).append(t);
       t.textContent = msg;
       t.className = "show" + (isErr ? " err" : "");
       clearTimeout(toastTimer);
@@ -604,8 +600,7 @@
         $("password").value = "";
         toast("Hi Nida");
       } catch (err) {
-        toast(/invalid login credentials/i.test(err.message || "") ? "Wrong email or password." : (err.message || "Login failed."), true);
-        $("password").select();
+        toast(err.message || "Login failed", true);
       }
     });
 
