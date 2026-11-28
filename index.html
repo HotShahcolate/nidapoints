@@ -200,9 +200,19 @@
       color: var(--muted); border: 1px solid var(--line);
     }
     .entry.r1 { border-color: rgba(255,211,110,.45); box-shadow: 0 0 28px rgba(255,211,110,.12), inset 0 0 24px rgba(255,211,110,.05); }
-    .entry.r1 .rank { color: var(--abyss); background: var(--gold); border: 0; box-shadow: 0 0 16px rgba(255,211,110,.6); }
-    .entry.r2 .rank { color: var(--abyss); background: var(--glow); border: 0; }
-    .entry.r3 .rank { color: var(--abyss); background: var(--glow-2); border: 0; }
+    .rank { position: relative; }
+    .entry.r1 .rank { color: #4a300a; background: radial-gradient(circle at 35% 30%, #fff3c2, #ffd36e 55%, #d4952a); border: 0; box-shadow: 0 0 16px rgba(255,211,110,.6); }
+    .entry.r2 .rank { color: #2b333d; background: radial-gradient(circle at 35% 30%, #ffffff, #d5dce5 55%, #9aa6b4); border: 0; box-shadow: 0 0 12px rgba(213,220,229,.35); }
+    .entry.r3 .rank { color: #3d200b; background: radial-gradient(circle at 35% 30%, #ffd2a8, #d98c4f 55%, #9c5424); border: 0; box-shadow: 0 0 12px rgba(217,140,79,.35); }
+    .entry.r2 { border-color: rgba(213,220,229,.28); }
+    .entry.r3 { border-color: rgba(217,140,79,.28); }
+    /* Crown tipped onto the #1 badge */
+    .crown {
+      position: absolute; top: -12px; right: -7px; width: 28px; height: 21px;
+      transform: rotate(24deg); transform-origin: 30% 100%;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,.45));
+      pointer-events: none;
+    }
     .who { min-width: 0; }
     .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
     .desc { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
@@ -411,6 +421,19 @@
     };
     const findPerson = (name) => people.find(p => p.name.toLowerCase() === name.trim().toLowerCase());
 
+    const CROWN = `<svg class="crown" viewBox="0 0 28 21" aria-hidden="true">
+      <defs><linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff1b0"/><stop offset=".55" stop-color="#ffcf5c"/><stop offset="1" stop-color="#c98a1e"/>
+      </linearGradient></defs>
+      <path d="M3 17 L1.5 6 L8.5 11 L14 2.5 L19.5 11 L26.5 6 L25 17 Z" fill="url(#crownG)" stroke="#7a4d10" stroke-width="1.1" stroke-linejoin="round"/>
+      <rect x="3" y="16" width="22" height="3.6" rx="1.2" fill="url(#crownG)" stroke="#7a4d10" stroke-width="1.1"/>
+      <circle cx="1.5" cy="5.6" r="1.6" fill="#ffe27a" stroke="#7a4d10" stroke-width=".8"/>
+      <circle cx="14" cy="2.2" r="1.8" fill="#ffe27a" stroke="#7a4d10" stroke-width=".8"/>
+      <circle cx="26.5" cy="5.6" r="1.6" fill="#ffe27a" stroke="#7a4d10" stroke-width=".8"/>
+      <circle cx="14" cy="17.8" r="1.1" fill="#ff7a90"/>
+      <circle cx="8.5" cy="17.8" r=".9" fill="#5ef2ff"/><circle cx="19.5" cy="17.8" r=".9" fill="#5ef2ff"/>
+    </svg>`;
+
     // ---- Render ----
     function render() {
       board.replaceChildren();
@@ -439,7 +462,9 @@
         quick.append(minus, plus);
         score.append(quick);
 
-        li.append(el("div", "rank", i + 1), who, score);
+        const rank = el("div", "rank", i + 1);
+        if (i === 0) rank.insertAdjacentHTML("beforeend", CROWN);
+        li.append(rank, who, score);
         li.dataset.name = p.name.toLowerCase();
         li.onclick = () => { if (isAdmin) openEditor(p.name); };
         board.append(li);
