@@ -229,7 +229,6 @@
     }
     dialog::backdrop { background: rgba(2, 5, 12, .7); backdrop-filter: blur(4px); }
     dialog h2 { font-size: 22px; margin-bottom: 14px; }
-    .login-error { color: var(--coral); font-size: 14px; min-height: 20px; }
     dialog .actions { display: flex; gap: 8px; margin-top: 14px; }
     dialog .actions button { flex: 1; }
 
@@ -238,6 +237,7 @@
       transform: translate(-50%, 30px); opacity: 0;
       background: #0b1629; border: 1px solid var(--line); color: var(--text);
       padding: 10px 16px; border-radius: 999px; font-size: 14px; z-index: 10;
+      white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
       transition: transform .25s, opacity .25s; pointer-events: none;
     }
     #toast.show { transform: translate(-50%, 0); opacity: 1; }
@@ -315,7 +315,6 @@
         <label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" required />
       </div>
-      <p class="login-error" id="loginError" role="alert"></p>
       <div class="actions">
         <button type="button" class="btn-ghost" id="cancelLogin">Cancel</button>
         <button type="submit" class="btn-plus">Dive in</button>
@@ -386,6 +385,9 @@
     let toastTimer;
     function toast(msg, isErr = false) {
       const t = $("toast");
+      // An open popup sits in the browser's top layer, above everything on the page.
+      // Moving the toast inside the popup puts it in that layer too, so it shows in front.
+      (dialog.open ? dialog : document.body).append(t);
       t.textContent = msg;
       t.className = "show" + (isErr ? " err" : "");
       clearTimeout(toastTimer);
@@ -591,21 +593,18 @@
 
     authBtn.onclick = async () => {
       if (isAdmin) { await api.signOut(); toast("Logged out"); }
-      else { $("loginError").textContent = ""; dialog.showModal(); }
+      else dialog.showModal();
     };
     $("cancelLogin").onclick = () => dialog.close();
-    $("password").addEventListener("input", () => ($("loginError").textContent = ""));
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      $("loginError").textContent = "";
       try {
         await api.signIn($("email").value, $("password").value);
         dialog.close();
         $("password").value = "";
         toast("Hi Nida");
       } catch (err) {
-        $("loginError").textContent =
-          /invalid login credentials/i.test(err.message || "") ? "Wrong email or password." : (err.message || "Login failed.");
+        toast(/invalid login credentials/i.test(err.message || "") ? "Wrong email or password." : (err.message || "Login failed."), true);
         $("password").select();
       }
     });
