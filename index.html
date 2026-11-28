@@ -300,7 +300,7 @@
     <ol id="board" aria-label="Leaderboard"></ol>
 
     <footer>
-      <button class="link" id="authBtn">nida login</button>
+      <button class="link" id="authBtn">nida?</button>
     </footer>
   </main>
 
@@ -588,7 +588,7 @@
       isAdmin = !!session;
       document.body.classList.toggle("admin", isAdmin);
       if (!isAdmin) closeEditor();
-      authBtn.textContent = isAdmin ? "log out" : "nida login";
+      authBtn.textContent = isAdmin ? "log out" : "nida?";
     }
 
     authBtn.onclick = async () => {
