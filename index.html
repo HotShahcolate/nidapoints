@@ -213,6 +213,12 @@
       filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4));
       pointer-events: none;
     }
+    /* Medals for 2nd and 3rd: ribbon around the "neck", medal hanging below the badge */
+    .medal {
+      position: absolute; left: 0; top: 20px; width: 40px; height: 34px;
+      z-index: -1; overflow: visible; pointer-events: none;
+      filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,.4));
+    }
     .who { min-width: 0; }
     .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
     .desc { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
@@ -442,6 +448,28 @@
       <circle cx="10.5" cy="15.8" r=".9" fill="#5ef2ff"/><circle cx="23.5" cy="15.8" r=".9" fill="#5ef2ff"/>
     </svg>`;
 
+    // Medal hanging from the badge. Drawn behind the badge, so the ribbon looks like it
+    // goes around the back of the "neck" and the medal hangs below it.
+    const MEDALS = {
+      silver: { ribbon: "#4a72d9", stripe: "#dfe8ff", light: "#ffffff", mid: "#d5dce5", dark: "#8d99a8", edge: "#5f6b7a" },
+      bronze: { ribbon: "#c4473f", stripe: "#ffe1d6", light: "#ffd2a8", mid: "#d98c4f", dark: "#9c5424", edge: "#6e3712" },
+    };
+    const medal = (kind) => {
+      const m = MEDALS[kind], g = "medal-" + kind;
+      return `<svg class="medal" viewBox="0 0 40 34" aria-hidden="true">
+        <defs><radialGradient id="${g}" cx="35%" cy="30%" r="75%">
+          <stop offset="0" stop-color="${m.light}"/><stop offset=".55" stop-color="${m.mid}"/><stop offset="1" stop-color="${m.dark}"/>
+        </radialGradient></defs>
+        <line x1="7" y1="12" x2="18.9" y2="23.4" stroke="${m.ribbon}" stroke-width="3.8" stroke-linecap="round"/>
+        <line x1="33" y1="12" x2="21.1" y2="23.4" stroke="${m.ribbon}" stroke-width="3.8" stroke-linecap="round"/>
+        <line x1="7" y1="12" x2="18.9" y2="23.4" stroke="${m.stripe}" stroke-width="1"/>
+        <line x1="33" y1="12" x2="21.1" y2="23.4" stroke="${m.stripe}" stroke-width="1"/>
+        <circle cx="20" cy="26.6" r="4.7" fill="url(#${g})" stroke="${m.edge}" stroke-width=".9"/>
+        <circle cx="20" cy="26.6" r="3.25" fill="none" stroke="${m.edge}" stroke-opacity=".55" stroke-width=".6"/>
+        <path d="M20.00 24.58 L20.63 26.01 L22.14 26.10 L20.97 27.06 L21.34 28.53 L20.00 27.73 L18.66 28.53 L19.03 27.06 L17.86 26.10 L19.37 26.01 Z" fill="${m.edge}" fill-opacity=".7"/>
+      </svg>`;
+    };
+
     // ---- Render ----
     function render() {
       board.replaceChildren();
@@ -472,6 +500,8 @@
 
         const rank = el("div", "rank", i + 1);
         if (i === 0) rank.insertAdjacentHTML("beforeend", CROWN);
+        if (i === 1) rank.insertAdjacentHTML("beforeend", medal("silver"));
+        if (i === 2) rank.insertAdjacentHTML("beforeend", medal("bronze"));
         li.append(rank, who, score);
         li.dataset.name = p.name.toLowerCase();
         li.onclick = () => { if (isAdmin) openEditor(p.name); };
