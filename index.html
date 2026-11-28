@@ -98,9 +98,12 @@
     .tagline {
       margin-top: 10px;
       font-family: "DM Mono", monospace;
-      font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+      font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
       color: var(--muted);
+      min-height: 1.5em;
+      transition: opacity .5s ease, transform .5s ease;
     }
+    .tagline.out { opacity: 0; transform: translateY(-6px); }
 
     /* Cards */
     .panel {
@@ -257,7 +260,7 @@
   <main>
     <header>
       <h1>nida<br /><span class="accent">points</span></h1>
-      <p class="tagline">the official standings</p>
+      <p class="tagline" id="tagline">Who will reign supreme?</p>
     </header>
 
     <p class="demo-banner" id="demoBanner" hidden>demo mode · add your Supabase keys to go live</p>
@@ -609,6 +612,25 @@
 
     api.onAuth(setAdmin);
     setAdmin(await api.session());
+
+    // ---- Rotating tagline ----
+    const TAGLINES = [
+      "Who will reign supreme?",
+      "Who will win the game of thrones?",
+      "One winner to rule them all.",
+    ];
+    {
+      const tag = $("tagline");
+      let i = 0;
+      setInterval(() => {
+        tag.classList.add("out");                 // fade the current line out
+        setTimeout(() => {
+          i = (i + 1) % TAGLINES.length;
+          tag.textContent = TAGLINES[i];
+          tag.classList.remove("out");            // fade the next one in
+        }, 500);
+      }, 3500);
+    }
 
     // ---- Bubbles ----
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
