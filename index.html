@@ -181,6 +181,7 @@
     .btn-plus  { background: var(--glow); box-shadow: 0 0 20px rgba(94,242,255,.3); }
     .btn-minus { background: var(--coral); }
     .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .btn-danger { background: transparent; color: var(--coral); border: 1px solid rgba(255,122,144,.3); }
     .editor-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
 
     /* Leaderboard */
@@ -311,6 +312,7 @@
           <div class="hint" id="amountHint"></div>
         </div>
         <div class="editor-foot">
+          <button type="button" class="btn-danger" id="del" hidden>Delete</button>
           <button type="button" class="btn-ghost" id="cancelEdit">Cancel</button>
           <button type="submit" class="btn-plus btn-done">Done</button>
         </div>
@@ -367,6 +369,7 @@
           .order("points", { ascending: false }).order("name")),
         adjust: async (name, description, delta) => check(await sb.rpc("adjust_points",
           { p_name: name, p_description: description, p_delta: delta })),
+        remove: async (id) => check(await sb.from("people").delete().eq("id", id)),
         signIn: async (email, password) => check(await sb.auth.signInWithPassword({ email, password })),
         signOut: async () => { await sb.auth.signOut(); },
         session: async () => (await sb.auth.getSession()).data.session,
@@ -390,6 +393,7 @@
           const r = { id: crypto.randomUUID(), name: name.trim(), description: description.trim(), points: delta };
           rows.push(r); return r;
         },
+        remove: async (id) => { rows = rows.filter(r => r.id !== id); },
         signIn: async () => { authed = true; listeners.forEach(f => f({})); },
         signOut: async () => { authed = false; listeners.forEach(f => f(null)); },
         session: async () => (authed ? {} : null),
@@ -520,6 +524,7 @@
       hint.textContent = match
         ? `currently ${match.points} pts · rank #${people.indexOf(match) + 1}`
         : nameIn.value.trim() ? "new person" : "";
+      $("del").hidden = !match;
     }
     // Capitalize the first letter of each word as she types ("sara khan" → "Sara Khan").
     // Only touches first letters, so names like "McKenzie" keep their other capitals.
@@ -614,6 +619,16 @@
     }
     $("openEditor").onclick = () => openEditor();
     $("cancelEdit").onclick = closeEditor;
+    $("del").onclick = async () => {
+      const p = findPerson(nameIn.value);
+      if (!p || !confirm(`Delete ${p.name}?`)) return;
+      try {
+        await api.remove(p.id);
+        await refresh();
+        closeEditor();
+        toast(`Removed ${p.name}`);
+      } catch (e) { toast(e.message || "Couldn't delete", true); console.error(e); }
+    };
 
     // ---- Mutations ----
     async function change(name, description, delta) {
