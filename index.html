@@ -525,6 +525,8 @@
     };
 
     // ---- Render ----
+    const num = (n) => n.toLocaleString("en-US"); // 100000 → "100,000"
+
     // ---- History log ----
     // "Sun, Nov 29 · 6:30 PM" (adds the year if it isn't this year)
     function when(iso) {
@@ -536,7 +538,7 @@
     function logItem(x, person) {
       const item = el("div", "log-item");
       const line = el("div", "log-line");
-      if (x.delta) line.append(el("span", "chip" + (x.delta < 0 ? " neg" : ""), (x.delta > 0 ? "+" : "−") + Math.abs(x.delta)));
+      if (x.delta) line.append(el("span", "chip" + (x.delta < 0 ? " neg" : ""), (x.delta > 0 ? "+" : "−") + num(Math.abs(x.delta))));
       if (x.description) line.append(el("span", "log-text", x.description));
 
       // date line, with a small × after it that only Nida sees
@@ -552,7 +554,7 @@
     }
     async function deleteEntry(x, person) {
       const undo = x.delta
-        ? ` ${person.name} will ${x.delta > 0 ? "lose" : "get back"} ${Math.abs(x.delta)} ${Math.abs(x.delta) === 1 ? "point" : "points"}.`
+        ? ` ${person.name} will ${x.delta > 0 ? "lose" : "get back"} ${num(Math.abs(x.delta))} ${Math.abs(x.delta) === 1 ? "point" : "points"}.`
         : "";
       if (!confirm(`Delete this entry?${undo}`)) return;
       try {
@@ -603,7 +605,7 @@
         if (entries.length) who.append(logView(p, entries));
 
         const score = el("div", "score");
-        score.append(el("div", "pts" + (p.points < 0 ? " neg" : ""), p.points.toLocaleString()));
+        score.append(el("div", "pts" + (p.points < 0 ? " neg" : ""), num(p.points)));
         score.append(el("div", "pts-label", Math.abs(p.points) === 1 ? "pt" : "pts"));
 
         const quick = el("div", "quick admin-only");
@@ -636,7 +638,7 @@
     function onNameInput() {
       const match = findPerson(nameIn.value);
       hint.textContent = match
-        ? `currently ${match.points} pts · rank #${people.indexOf(match) + 1}`
+        ? `currently ${num(match.points)} pts · rank #${people.indexOf(match) + 1}`
         : nameIn.value.trim() ? "new person" : "";
       $("del").hidden = !match;
     }
@@ -749,7 +751,7 @@
       try {
         await api.adjust(name, description, delta);
         await refresh();
-        if (delta) toast(`${delta > 0 ? "+" : ""}${delta} for ${name.trim()}`);
+        if (delta) toast(`${delta > 0 ? "+" : "−"}${num(Math.abs(delta))} for ${name.trim()}`);
         else toast("Saved");
         return true;
       } catch (e) { toast(e.message || "Something went wrong", true); console.error(e); return false; }
@@ -770,7 +772,7 @@
       amountHint.className = "hint" + (d === null ? " err" : "");
       amountHint.textContent =
         d === null ? "use a number like +5 or -3"
-        : d > 0 ? `adds ${d}` : d < 0 ? `removes ${-d}` : "";
+        : d > 0 ? `adds ${num(d)}` : d < 0 ? `removes ${num(-d)}` : "";
     });
 
     form.addEventListener("submit", async (e) => {
