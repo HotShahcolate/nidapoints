@@ -406,8 +406,8 @@
         list: async () => check(await sb.from("people")
           .select("*, entries(id, description, delta, created_at)")
           .order("points", { ascending: false }).order("name")),
-        adjust: async (name, description, delta) => check(await sb.rpc("adjust_points",
-          { p_name: name, p_description: description, p_delta: delta })),
+        adjust: async (name, description, delta, log = true) => check(await sb.rpc("adjust_points",
+          { p_name: name, p_description: description, p_delta: delta, p_log: log })),
         remove: async (id) => check(await sb.from("people").delete().eq("id", id)),
         deleteEntry: async (id) => check(await sb.rpc("delete_entry", { p_entry_id: id })),
         signIn: async (email, password) => check(await sb.auth.signInWithPassword({ email, password })),
@@ -429,12 +429,12 @@
       const sorted = () => [...rows].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
       api = {
         list: async () => sorted(),
-        adjust: async (name, description, delta) => {
+        adjust: async (name, description, delta, log = true) => {
           let r = rows.find(r => r.name.toLowerCase() === name.trim().toLowerCase());
           if (!r) { r = { id: crypto.randomUUID(), name: name.trim(), points: 0, entries: [] }; rows.push(r); }
           r.points += delta;
           const note = description.trim() || null;
-          if (delta || note) r.entries.push({ id: crypto.randomUUID(), delta, description: note, created_at: new Date().toISOString() });
+          if (log && (delta || note)) r.entries.push({ id: crypto.randomUUID(), delta, description: note, created_at: new Date().toISOString() });
           return r;
         },
         remove: async (id) => { rows = rows.filter(r => r.id !== id); },
@@ -525,6 +525,7 @@
     };
 
     // ---- Render ----
+    const QUICK_STEP = 5; // how much the − / + buttons on each row change points
     const num = (n) => n.toLocaleString("en-US"); // 100000 → "100,000"
 
     // ---- History log ----
@@ -611,10 +612,11 @@
         const quick = el("div", "quick admin-only");
         const minus = el("button", "btn-minus", "−");
         const plus = el("button", "btn-plus", "+");
-        minus.setAttribute("aria-label", `Subtract a point from ${p.name}`);
-        plus.setAttribute("aria-label", `Add a point to ${p.name}`);
-        minus.onclick = (e) => { e.stopPropagation(); change(p.name, "", -1); };
-        plus.onclick = (e) => { e.stopPropagation(); change(p.name, "", 1); };
+        // Quick buttons: ±5, and they don't add to the history log
+        minus.setAttribute("aria-label", `Subtract ${QUICK_STEP} points from ${p.name}`);
+        plus.setAttribute("aria-label", `Add ${QUICK_STEP} points to ${p.name}`);
+        minus.onclick = (e) => { e.stopPropagation(); change(p.name, "", -QUICK_STEP, false); };
+        plus.onclick = (e) => { e.stopPropagation(); change(p.name, "", QUICK_STEP, false); };
         quick.append(minus, plus);
         score.append(quick);
 
@@ -747,9 +749,9 @@
     };
 
     // ---- Mutations ----
-    async function change(name, description, delta) {
+    async function change(name, description, delta, log = true) {
       try {
-        await api.adjust(name, description, delta);
+        await api.adjust(name, description, delta, log);
         await refresh();
         if (delta) toast(`${delta > 0 ? "+" : "−"}${num(Math.abs(delta))} for ${name.trim()}`);
         else toast("Saved");
