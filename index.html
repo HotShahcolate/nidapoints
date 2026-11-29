@@ -94,10 +94,25 @@
       line-height: .9;
     }
     h1 .accent {
-      background: linear-gradient(90deg, var(--glow), var(--glow-2));
+      /* Turquoise → purple → turquoise, twice as wide as the word, sliding sideways
+         so the colors keep flowing across it in a seamless loop. */
+      background: linear-gradient(90deg, var(--glow), var(--glow-2), var(--glow));
+      background-size: 200% 100%;
       -webkit-background-clip: text; background-clip: text;
       color: transparent;
-      filter: drop-shadow(0 0 18px rgba(94,242,255,.35));
+      animation: flow 6s linear infinite, glow 3s ease-in-out infinite alternate;
+      /* Gradient text is only painted inside the word's box, and the tight letter-spacing
+         and line-height make that box end before the "s" and the tail of the "p" do.
+         Extra padding (cancelled by negative margin so nothing moves) gives them room. */
+      display: inline-block;
+      padding: .04em .12em .2em;
+      margin: -.04em -.12em -.2em;
+    }
+    @keyframes flow { to { background-position: -200% 0; } }
+    /* Soft halo that breathes and shifts between the two colors */
+    @keyframes glow {
+      from { filter: drop-shadow(0 0 8px rgba(94,242,255,.45)) drop-shadow(0 0 22px rgba(94,242,255,.25)); }
+      to   { filter: drop-shadow(0 0 10px rgba(143,125,255,.6)) drop-shadow(0 0 30px rgba(143,125,255,.35)); }
     }
     .tagline {
       margin-top: 10px;
