@@ -237,7 +237,22 @@
     }
     .who { min-width: 0; }
     .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-    .desc { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+    .log { margin-top: 4px; }
+    .log-item + .log-item { margin-top: 9px; }
+    .log-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; color: #b3c6db; overflow-wrap: anywhere; }
+    .log-time { font-family: "DM Mono", monospace; font-size: 10.5px; color: var(--muted); opacity: .8; margin-top: 1px; }
+    .chip {
+      font-family: "DM Mono", monospace; font-size: 11px; font-weight: 500;
+      padding: 1px 6px; border-radius: 999px;
+      color: var(--glow); background: rgba(94,242,255,.1);
+    }
+    .chip.neg { color: var(--coral); background: rgba(255,122,144,.1); }
+    .log-older { margin: 9px 0 2px 1px; padding-left: 10px; border-left: 1px solid var(--line); }
+    .log-older[hidden] { display: none; }
+    .log-toggle {
+      background: none; color: var(--glow); min-height: 0; padding: 6px 0 0; border-radius: 0;
+      font-family: "DM Mono", monospace; font-size: 11px; font-weight: 400; letter-spacing: .04em;
+    }
     .score { text-align: right; }
     .pts { font-family: "DM Mono", monospace; font-size: 22px; font-weight: 500; }
     .entry.r1 .pts { color: var(--gold); text-shadow: 0 0 14px rgba(255,211,110,.5); }
@@ -380,7 +395,8 @@
       const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       const check = ({ data, error }) => { if (error) throw error; return data; };
       api = {
-        list: async () => check(await sb.from("people").select("*")
+        list: async () => check(await sb.from("people")
+          .select("*, entries(id, description, delta, created_at)")
           .order("points", { ascending: false }).order("name")),
         adjust: async (name, description, delta) => check(await sb.rpc("adjust_points",
           { p_name: name, p_description: description, p_delta: delta })),
@@ -391,22 +407,26 @@
         onAuth: (cb) => sb.auth.onAuthStateChange((_e, s) => cb(s)),
       };
     } else {
+      const ago = (h) => new Date(Date.now() - h * 36e5).toISOString();
+      const log = (...items) => items.map(([delta, description, h]) => ({ id: crypto.randomUUID(), delta, description, created_at: ago(h) }));
       let rows = [
-        { id: "1", name: "Ali", description: "Brought chai unprompted", points: 42 },
-        { id: "2", name: "Sara", description: "Remembered the birthday", points: 31 },
-        { id: "3", name: "Omar", description: "Fixed the wifi", points: 18 },
-        { id: "4", name: "Hina", description: "", points: 7 },
-        { id: "5", name: "Bilal", description: "Ate the last samosa", points: -5 },
+        { id: "1", name: "Ali", points: 42, entries: log([5, "Brought chai unprompted", 2], [10, "Drove everyone home", 30], [27, "Helped with the move", 80]) },
+        { id: "2", name: "Sara", points: 31, entries: log([31, "Remembered the birthday", 20]) },
+        { id: "3", name: "Omar", points: 18, entries: log([-2, "Late again", 5], [20, "Fixed the wifi", 50]) },
+        { id: "4", name: "Hina", points: 7, entries: log([7, null, 100]) },
+        { id: "5", name: "Bilal", points: -5, entries: log([-5, "Ate the last samosa", 1]) },
       ];
       let authed = false, listeners = [];
       const sorted = () => [...rows].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
       api = {
         list: async () => sorted(),
         adjust: async (name, description, delta) => {
-          const hit = rows.find(r => r.name.toLowerCase() === name.trim().toLowerCase());
-          if (hit) { hit.points += delta; if (description.trim()) hit.description = description.trim(); return hit; }
-          const r = { id: crypto.randomUUID(), name: name.trim(), description: description.trim(), points: delta };
-          rows.push(r); return r;
+          let r = rows.find(r => r.name.toLowerCase() === name.trim().toLowerCase());
+          if (!r) { r = { id: crypto.randomUUID(), name: name.trim(), points: 0, entries: [] }; rows.push(r); }
+          r.points += delta;
+          const note = description.trim() || null;
+          if (delta || note) r.entries.push({ id: crypto.randomUUID(), delta, description: note, created_at: new Date().toISOString() });
+          return r;
         },
         remove: async (id) => { rows = rows.filter(r => r.id !== id); },
         signIn: async () => { authed = true; listeners.forEach(f => f({})); },
@@ -490,6 +510,48 @@
     };
 
     // ---- Render ----
+    // ---- History log ----
+    // "Sun, Nov 29 · 6:30 PM" (adds the year if it isn't this year)
+    function when(iso) {
+      const d = new Date(iso);
+      const opts = { weekday: "short", month: "short", day: "numeric" };
+      if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+      return `${d.toLocaleDateString([], opts)} · ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+    }
+    function logItem(x) {
+      const item = el("div", "log-item");
+      const line = el("div", "log-line");
+      if (x.delta) line.append(el("span", "chip" + (x.delta < 0 ? " neg" : ""), (x.delta > 0 ? "+" : "−") + Math.abs(x.delta)));
+      if (x.description) line.append(el("span", "log-text", x.description));
+      item.append(line, el("div", "log-time", when(x.created_at)));
+      return item;
+    }
+    const expanded = new Set(); // whose history is open; survives refreshes
+    function logView(id, entries) {
+      const wrap = el("div", "log");
+      wrap.append(logItem(entries[0]));
+      if (entries.length > 1) {
+        const older = el("div", "log-older");
+        entries.slice(1).forEach(x => older.append(logItem(x)));
+        const toggle = el("button", "log-toggle");
+        toggle.type = "button";
+        const sync = () => {
+          const open = expanded.has(id);
+          older.hidden = !open;
+          toggle.textContent = open ? "▴ hide history" : `▾ ${entries.length - 1} more`;
+          toggle.setAttribute("aria-expanded", open);
+        };
+        toggle.onclick = (e) => {
+          e.stopPropagation(); // don't open the editor when tapping this
+          expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+          sync();
+        };
+        sync();
+        wrap.append(older, toggle);
+      }
+      return wrap;
+    }
+
     function render() {
       board.replaceChildren();
       if (!people.length) {
@@ -501,7 +563,8 @@
 
         const who = el("div", "who");
         who.append(el("div", "name", p.name));
-        if (p.description) who.append(el("div", "desc", p.description));
+        const entries = [...(p.entries || [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+        if (entries.length) who.append(logView(p.id, entries));
 
         const score = el("div", "score");
         score.append(el("div", "pts" + (p.points < 0 ? " neg" : ""), p.points.toLocaleString()));
