@@ -239,8 +239,16 @@
     .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
     .log { margin-top: 4px; }
     .log-item + .log-item { margin-top: 9px; }
+    .log-meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; margin-top: 1px; }
+    .log-del {
+      flex: none; width: 22px; height: 20px; min-height: 0; padding: 0;
+      align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 400; line-height: 1;
+      color: var(--muted); background: none; border: 1px solid transparent; border-radius: 6px;
+    }
+    .log-del:hover, .log-del:focus-visible { color: var(--coral); border-color: rgba(255,122,144,.3); }
     .log-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 13px; color: #b3c6db; overflow-wrap: anywhere; }
-    .log-time { font-family: "DM Mono", monospace; font-size: 10.5px; color: var(--muted); opacity: .8; margin-top: 1px; }
+    .log-time { font-family: "DM Mono", monospace; font-size: 10.5px; color: var(--muted); opacity: .8; white-space: nowrap; }
     .chip {
       font-family: "DM Mono", monospace; font-size: 11px; font-weight: 500;
       padding: 1px 6px; border-radius: 999px;
@@ -401,6 +409,7 @@
         adjust: async (name, description, delta) => check(await sb.rpc("adjust_points",
           { p_name: name, p_description: description, p_delta: delta })),
         remove: async (id) => check(await sb.from("people").delete().eq("id", id)),
+        deleteEntry: async (id) => check(await sb.rpc("delete_entry", { p_entry_id: id })),
         signIn: async (email, password) => check(await sb.auth.signInWithPassword({ email, password })),
         signOut: async () => { await sb.auth.signOut(); },
         session: async () => (await sb.auth.getSession()).data.session,
@@ -429,6 +438,12 @@
           return r;
         },
         remove: async (id) => { rows = rows.filter(r => r.id !== id); },
+        deleteEntry: async (id) => {
+          for (const r of rows) {
+            const x = r.entries.find(x => x.id === id);
+            if (x) { r.points -= x.delta; r.entries = r.entries.filter(y => y !== x); return; }
+          }
+        },
         signIn: async () => { authed = true; listeners.forEach(f => f({})); },
         signOut: async () => { authed = false; listeners.forEach(f => f(null)); },
         session: async () => (authed ? {} : null),
@@ -518,21 +533,42 @@
       if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
       return `${d.toLocaleDateString([], opts)} · ${d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
     }
-    function logItem(x) {
+    function logItem(x, person) {
       const item = el("div", "log-item");
       const line = el("div", "log-line");
       if (x.delta) line.append(el("span", "chip" + (x.delta < 0 ? " neg" : ""), (x.delta > 0 ? "+" : "−") + Math.abs(x.delta)));
       if (x.description) line.append(el("span", "log-text", x.description));
-      item.append(line, el("div", "log-time", when(x.created_at)));
+
+      // date line, with a small × after it that only Nida sees
+      const meta = el("div", "log-meta");
+      const del = el("button", "log-del admin-only", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "Delete this entry");
+      del.onclick = (e) => { e.stopPropagation(); deleteEntry(x, person); };
+      meta.append(el("span", "log-time", when(x.created_at)), del);
+
+      item.append(line, meta);
       return item;
     }
+    async function deleteEntry(x, person) {
+      const undo = x.delta
+        ? ` ${person.name} will ${x.delta > 0 ? "lose" : "get back"} ${Math.abs(x.delta)} ${Math.abs(x.delta) === 1 ? "point" : "points"}.`
+        : "";
+      if (!confirm(`Delete this entry?${undo}`)) return;
+      try {
+        await api.deleteEntry(x.id);
+        await refresh();
+        toast("Entry deleted");
+      } catch (e) { toast(e.message || "Couldn't delete", true); console.error(e); }
+    }
     const expanded = new Set(); // whose history is open; survives refreshes
-    function logView(id, entries) {
+    function logView(person, entries) {
+      const id = person.id;
       const wrap = el("div", "log");
-      wrap.append(logItem(entries[0]));
+      wrap.append(logItem(entries[0], person));
       if (entries.length > 1) {
         const older = el("div", "log-older");
-        entries.slice(1).forEach(x => older.append(logItem(x)));
+        entries.slice(1).forEach(x => older.append(logItem(x, person)));
         const toggle = el("button", "log-toggle");
         toggle.type = "button";
         const sync = () => {
@@ -564,7 +600,7 @@
         const who = el("div", "who");
         who.append(el("div", "name", p.name));
         const entries = [...(p.entries || [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
-        if (entries.length) who.append(logView(p.id, entries));
+        if (entries.length) who.append(logView(p, entries));
 
         const score = el("div", "score");
         score.append(el("div", "pts" + (p.points < 0 ? " neg" : ""), p.points.toLocaleString()));
