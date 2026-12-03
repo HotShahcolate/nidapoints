@@ -784,7 +784,7 @@
     }
 
     authBtn.onclick = async () => {
-      if (isAdmin) { await api.signOut(); toast("Logged out"); }
+      if (isAdmin) { await api.signOut(); toast("Bye Nida"); }
       else dialog.showModal();
     };
     $("cancelLogin").onclick = () => dialog.close();
