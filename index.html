@@ -203,13 +203,14 @@
     #board { list-style: none; display: flex; flex-direction: column; gap: 10px; }
     .entry {
       display: grid;
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 60px 1fr auto;
       align-items: center; gap: 12px;
       padding: 14px 14px 14px 12px;
       animation: surface .5s ease both;
     }
     @keyframes surface { from { opacity: 0; transform: translateY(14px); } }
     .rank {
+      justify-self: center;
       font-family: "DM Mono", monospace; font-size: 15px;
       width: 40px; height: 40px; border-radius: 50%;
       display: grid; place-items: center;
@@ -220,26 +221,26 @@
     /* 1st: a gold star medal (laurel wreath behind, number on the center disc), with the crown */
     .entry.r1 .rank {
       isolation: isolate; border: 0; background: none; box-shadow: none;
-      font-weight: 600; font-size: 16px; color: #5a3a08;
+      font-weight: 600; font-size: 20px; color: #5a3a08;
       text-shadow: 0 1px 0 rgba(255,245,210,.8);
     }
     .moh {
-      position: absolute; inset: -6px; width: 52px; height: 52px; z-index: -1;
+      position: absolute; inset: -12px; width: 64px; height: 64px; z-index: -1;
       filter: drop-shadow(0 0 10px rgba(255,211,110,.45)) drop-shadow(0 2px 2px rgba(0,0,0,.45));
       pointer-events: none;
     }
     /* 2nd and 3rd: star medals. Silver (higher rank) has an engraved center and a
        laurel ring and shines; bronze is plain and matte. */
     .entry.r2 .rank, .entry.r3 .rank {
-      isolation: isolate; border: 0; background: none; box-shadow: none; font-weight: 600; font-size: 16px;
+      isolation: isolate; border: 0; background: none; box-shadow: none; font-weight: 600; font-size: 20px;
     }
     .entry.r2 .rank { color: #3a4350; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
     .entry.r3 .rank { color: #4a2710; text-shadow: 0 1px 0 rgba(255,215,180,.35); }
     .star-medal {
-      position: absolute; inset: -6px; width: 52px; height: 52px; z-index: -1; pointer-events: none;
+      position: absolute; inset: -12px; width: 64px; height: 64px; z-index: -1; pointer-events: none;
     }
     .star-medal.silver { filter: drop-shadow(0 0 9px rgba(220,230,245,.4)) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
-    .star-medal.bronze { inset: -4px; width: 48px; height: 48px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+    .star-medal.bronze { inset: -10px; width: 60px; height: 60px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
     .entry.r2 { border-color: rgba(213,220,229,.28); }
     .entry.r3 { border-color: rgba(217,140,79,.28); }
     .who { min-width: 0; }
